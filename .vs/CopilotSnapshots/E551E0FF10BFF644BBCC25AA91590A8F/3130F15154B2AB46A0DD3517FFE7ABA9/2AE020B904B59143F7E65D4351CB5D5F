@@ -1,0 +1,21 @@
+﻿#include <iostream>
+#include <iomanip>
+
+int main() {
+    std::cout << "========== 上三角形式 ==========" << std::endl;
+
+    for (int i = 1; i <= 9; i++) {
+        // 打印空格，实现上三角
+        for (int k = 1; k < i; k++) {
+            std::cout << "        ";  // 8个空格
+        }
+
+        for (int j = i; j <= 9; j++) {
+            std::cout << i << "×" << j << "="
+                << std::setw(2) << i * j << "  ";
+        }
+        std::cout << std::endl;
+    }
+
+    return 0;
+}

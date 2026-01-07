@@ -1,0 +1,175 @@
+﻿#include <iostream>
+#include <iomanip>
+#include <vector>
+#include <string>
+#include <cmath>
+
+// small epsilon to compare doubles
+static const double EPS = 1e-6;
+
+struct Node {
+    double value;       // numeric value
+    std::string expr;   // expression string
+};
+
+// depth-first search for 24-point solution
+bool solve24(std::vector<Node> &nums, std::string &result) {
+    if (nums.size() == 1) {
+        if (std::fabs(nums[0].value - 24.0) < EPS) {
+            result = nums[0].expr;
+            return true;
+        }
+        return false;
+    }
+
+    const int n = static_cast<int>(nums.size());
+    // try all ordered pairs (i, j), i != j
+    for (int i = 0; i < n; ++i) {
+        for (int j = 0; j < n; ++j) {
+            if (i == j) continue;
+
+            // collect remaining numbers
+            std::vector<Node> rest;
+            rest.reserve(n - 1);
+            for (int k = 0; k < n; ++k) {
+                if (k != i && k != j) rest.push_back(nums[k]);
+            }
+
+            Node a = nums[i];
+            Node b = nums[j];
+
+            // lambda to try one operation result and recurse
+            auto try_op = [&](double val, const std::string &expression) -> bool {
+                Node c{val, expression};
+                rest.push_back(c);
+                std::string tmp;
+                if (solve24(rest, tmp)) {
+                    result = tmp;
+                    return true;
+                }
+                rest.pop_back();
+                return false;
+            };
+
+            // addition (commutative) – only do for i < j to reduce duplicates
+            if (i < j) {
+                if (try_op(a.value + b.value, "(" + a.expr + "+" + b.expr + ")"))
+                    return true;
+            }
+
+            // subtraction a - b and b - a
+            if (try_op(a.value - b.value, "(" + a.expr + "-" + b.expr + ")"))
+                return true;
+
+            if (i < j) { // avoid duplicate symmetric multiplication
+                if (try_op(a.value * b.value, "(" + a.expr + "*" + b.expr + ")"))
+                    return true;
+            }
+
+            // division a / b where b != 0
+            if (std::fabs(b.value) > EPS) {
+                if (try_op(a.value / b.value, "(" + a.expr + "/" + b.expr + ")"))
+                    return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+int main() {
+    std::cout << "24 点求解器：请输入 4 个 1~13 的整数（用空格分隔）: ";
+
+    std::vector<Node> nums;
+    nums.reserve(4);
+    for (int i = 0; i < 4; ++i) {
+        int x;
+        if (!(std::cin >> x)) {
+            std::cerr << "输入错误" << std::endl;
+            return 1;
+        }
+        if (x < 1 || x > 13) {
+            std::cerr << "数字必须在 1 到 13 之间" << std::endl;
+            return 1;
+        }
+        nums.push_back(Node{static_cast<double>(x), std::to_string(x)});
+    }
+
+    std::string result;
+    if (solve24(nums, result)) {
+        std::cout << "可以得到 24，一种表达式为: " << result << std::endl;
+    } else {
+        std::cout << "无法用这 4 个数算出 24" << std::endl;
+    }
+
+    return 0;
+}
+
+#if 0
+#include <iostream>
+#include <vector>
+#include <string>
+#include <cmath>
+
+static const double EPS = 1e-6;
+
+struct Node {
+    double value;
+    std::string expr;
+};
+
+// 目标：用这几个数算出 target（这里我们用 5）
+bool solveTarget(std::vector<Node>& nums, double target, std::string& result) {
+    // 递归出口：只剩 1 个数了
+    if (nums.size() == 1) {
+        if (std::fabs(nums[0].value - target) < EPS) {
+            result = nums[0].expr;
+            return true;
+        }
+        return false;
+    }
+
+    int n = static_cast<int>(nums.size());
+    for (int i = 0; i < n; ++i) {
+        for (int j = i + 1; j < n; ++j) { // 简化：只考虑 i<j 的加法
+            std::vector<Node> rest;
+            for (int k = 0; k < n; ++k) {
+                if (k != i && k != j) rest.push_back(nums[k]);
+            }
+
+            Node a = nums[i];
+            Node b = nums[j];
+
+            // 尝试 a + b
+            Node c;
+            c.value = a.value + b.value;
+            c.expr = "(" + a.expr + "+" + b.expr + ")";
+            rest.push_back(c);
+
+            std::string tmp;
+            if (solveTarget(rest, target, tmp)) {
+                // ★ 把子递归的表达式赋给这一层的 result
+                result = tmp;
+                return true; // ★ 找到解了，结束这一层
+            }
+            // 如果失败，这里会继续 for 循环尝试别的组合
+        }
+    }
+
+    return false;
+}
+
+int main() {
+    std::vector<Node> nums;
+    nums.push_back({ 2.0, "2" });
+    nums.push_back({ 3.0, "3" });
+
+    std::string result;
+    if (solveTarget(nums, 5.0, result)) {
+        std::cout << "找到解: " << result << std::endl;
+    }
+    else {
+        std::cout << "无解" << std::endl;
+    }
+}
+#endif
